@@ -13,6 +13,17 @@ public class CrewMember
     private String position; // for example medical officer or chief of some department
 
     public CrewMember(
+            String name,
+            int age,
+            char gender,
+            double height,
+            double weight,
+            String position
+    ) {
+        this(0, name, age, gender, height, weight, position);
+    }
+
+    public CrewMember(
             int id,
             String name,
             int age,
@@ -21,7 +32,7 @@ public class CrewMember
             double weight,
             String position
     ) {
-        if (id <= 0) {
+        if (id < 0) {
             throw new IllegalArgumentException("id must be positive");
         }
         validateName(name);

@@ -5,6 +5,7 @@ target/
 .idea/
 *.iml
 .DS_Store
+.env
 
 # Log file
 *.log

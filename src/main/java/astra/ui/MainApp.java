@@ -1,5 +1,6 @@
 package astra.ui;
 
+import astra.database.DatabaseManager;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -10,6 +11,8 @@ public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) {
+
+        DatabaseManager.testConnection();
 
         Label label = new Label("AEGIS System Initialized");
 
