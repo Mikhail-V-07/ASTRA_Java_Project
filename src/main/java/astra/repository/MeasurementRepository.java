@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import java.time.LocalDateTime;
+
 public class MeasurementRepository {
 
     // to save the measurement
@@ -123,6 +125,115 @@ public class MeasurementRepository {
         return measurements;
     }
 
+
+    /**
+     * Returns all measurements of a specific type for a crew member,
+     * ordered chronologically from oldest to newest.
+     *
+     * @param crewMemberId the crew member identifier
+     * @param type the measurement type
+     * @return chronological list of measurements
+     * @throws SQLException if a database access error occurs
+     */
+    public List<Measurement> findByCrewMemberIdAndType(
+            int crewMemberId,
+            MeasurementType type
+    ) throws SQLException {
+
+        String sql = """
+                SELECT *
+                FROM measurements
+                WHERE crew_member_id = ?
+                  AND type = ?
+                ORDER BY timestamp ASC, id ASC
+                """;
+
+        List<Measurement> measurements = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseManager.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+
+            statement.setInt(1, crewMemberId);
+            statement.setString(2, type.name());
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+                    measurements.add(mapRow(resultSet));
+                }
+            }
+        }
+
+        return measurements;
+    }
+
+
+    /**
+     * Returns measurements of a specific type within a given time interval.
+     * The start timestamp is inclusive and the end timestamp is exclusive.
+     *
+     * @param crewMemberId the crew member identifier
+     * @param type the measurement type
+     * @param start the beginning of the time interval
+     * @param end the end of the time interval
+     * @return chronological list of measurements
+     * @throws SQLException if a database access error occurs
+     */
+    public List<Measurement> findByCrewMemberIdAndTypeBetween(
+            int crewMemberId,
+            MeasurementType type,
+            LocalDateTime start,
+            LocalDateTime end
+    ) throws SQLException {
+
+        if (start == null || end == null) {
+            throw new IllegalArgumentException(
+                    "Start and end timestamps cannot be null."
+            );
+        }
+
+        if (!start.isBefore(end)) {
+            throw new IllegalArgumentException(
+                    "Start timestamp must be before end timestamp."
+            );
+        }
+
+        String sql = """
+                SELECT *
+                FROM measurements
+                WHERE crew_member_id = ?
+                  AND type = ?
+                  AND timestamp >= ?
+                  AND timestamp < ?
+                ORDER BY timestamp ASC, id ASC
+                """;// in ascending order
+
+        List<Measurement> measurements = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseManager.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+
+            statement.setInt(1, crewMemberId);
+            statement.setString(2, type.name());
+            statement.setTimestamp(3, Timestamp.valueOf(start));
+            statement.setTimestamp(4, Timestamp.valueOf(end));
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+                    measurements.add(mapRow(resultSet));
+                }
+            }
+        }
+
+        return measurements;
+    }
+
+
     // to get all measurements
     public List<Measurement> findAll() throws SQLException {
 
@@ -130,7 +241,7 @@ public class MeasurementRepository {
                 SELECT *
                 FROM measurements
                 ORDER BY timestamp DESC
-                """;
+                """; //in descending order
 
         List<Measurement> measurements = new ArrayList<>();
 
