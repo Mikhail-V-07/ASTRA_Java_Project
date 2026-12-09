@@ -25,7 +25,7 @@ public class Measurement {
         this(0, crewMemberId, type, value, timestamp, origin);
     }
 
-    //for getting values from SQLLite
+    //for getting values from MySQL
     public Measurement(
             int id,
             int crewMemberId,

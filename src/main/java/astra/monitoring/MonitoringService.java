@@ -132,7 +132,10 @@ public class MonitoringService {
                 return AlertType.HIGH_BLOOD_PRESSURE;
 
             case BLOOD_GLUCOSE:
-                return AlertType.ABNORMAL_BLOOD_GLUCOSE;
+                if (low) {
+                    return AlertType.LOW_BLOOD_GLUCOSE;
+                }
+                return AlertType.HIGH_BLOOD_GLUCOSE;
 
             case BODY_TEMPERATURE:
                 if (low) {
