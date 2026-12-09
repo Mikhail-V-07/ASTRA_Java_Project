@@ -1,4 +1,3 @@
-
 package astra.repository;
 
 import astra.database.DatabaseManager;
@@ -13,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -111,6 +111,43 @@ public class MeasurementRepository {
         ) {
 
             statement.setInt(1, crewMemberId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+                    measurements.add(mapRow(resultSet));
+                }
+            }
+        }
+
+        return measurements;
+    }
+
+    public List<Measurement> findByCrewMemberAndTypeBetween(
+            int crewMemberId,
+            MeasurementType type,
+            LocalDateTime from,
+            LocalDateTime to
+    ) throws SQLException {
+
+        List<Measurement> measurements = new ArrayList<>();
+
+        String sql = """
+            SELECT *
+            FROM measurements
+            WHERE crew_member_id = ?
+              AND type = ?
+              AND timestamp BETWEEN ? AND ?
+            ORDER BY timestamp ASC, id ASC
+            """;
+
+        try (Connection connection = DatabaseManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, crewMemberId);
+            statement.setString(2, type.name());
+            statement.setTimestamp(3, Timestamp.valueOf(from));
+            statement.setTimestamp(4, Timestamp.valueOf(to));
 
             try (ResultSet resultSet = statement.executeQuery()) {
 
