@@ -13,7 +13,7 @@ public class DatabaseManager {
 
     private static final String USER = "root";
 
-    private static final String PASSWORD = "Misha0607!";
+    private static final String PASSWORD = "YourPassword";
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
