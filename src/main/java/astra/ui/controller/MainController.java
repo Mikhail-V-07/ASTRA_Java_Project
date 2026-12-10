@@ -9,6 +9,21 @@ import astra.ui.view.AlertsView;
 import astra.ui.view.MedicalCasesView;
 import astra.ui.view.MedicalProtocolsView;
 
+import astra.model.CrewMember;
+import astra.model.enums.ScenarioType;
+import astra.monitoring.MeasurementService;
+import astra.monitoring.MeasurementValidationException;
+import astra.monitoring.MonitoringService;
+import astra.repository.AlertRepository;
+import astra.repository.CrewMemberRepository;
+import astra.repository.MeasurementRepository;
+import astra.simulation.BaselineProvider;
+import astra.simulation.MeasurementGenerator;
+import astra.simulation.SimulationEngine;
+
+import java.sql.SQLException;
+import java.util.List;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Pos;
@@ -103,6 +118,7 @@ public class MainController {
         topBar.setPageTitle(currentPage);
         sidebar.setActiveButton(sidebar.getDashboardButton());
         topBar.updateTime();
+        startSimulation();
     }
 
 
@@ -218,5 +234,105 @@ public class MainController {
         }
 
         topBar.updateTime();
+    }
+
+
+
+    // collecting all together
+
+    // Repositories
+    private final CrewMemberRepository crewMemberRepository =
+            new CrewMemberRepository();
+
+    // Measurement processing
+    private final MeasurementService measurementService =
+            new MeasurementService(
+                    new MeasurementRepository(),
+                    new MonitoringService(new AlertRepository())
+            );
+
+    // Simulation components
+    private final BaselineProvider baselineProvider =
+            new BaselineProvider();
+
+    private final MeasurementGenerator measurementGenerator =
+            new MeasurementGenerator(baselineProvider);
+
+    private final SimulationEngine simulationEngine =
+            new SimulationEngine(measurementGenerator);
+
+    // Starts automatic measurement simulation
+    private void startSimulation() {
+
+        try {
+
+            List<CrewMember> crew =
+                    crewMemberRepository.findAll();
+
+            if (crew.isEmpty()) {
+
+                simulationEngine.stop();
+
+                System.out.println(
+                        "ASTRA Simulation: No crew members found."
+                );
+
+                return;
+            }
+
+            // Sends generated measurements to MeasurementService
+            simulationEngine.setMeasurementListener(measurement -> {
+
+                try {
+
+                    measurementService.record(measurement);
+
+                    System.out.println(
+                            "Generated: "
+                                    + measurement.getType()
+                                    + " = "
+                                    + measurement.getValue()
+                    );
+
+                } catch (SQLException |
+                         MeasurementValidationException |
+                         IllegalArgumentException exception) {
+
+                    System.err.println(
+                            "Measurement processing failed: "
+                                    + exception.getMessage()
+                    );
+                }
+            });
+
+            simulationEngine.start(
+                    crew,
+                    ScenarioType.NORMAL
+            );
+
+            System.out.println(
+                    "ASTRA Simulation started for "
+                            + crew.size()
+                            + " crew members."
+            );
+
+        } catch (SQLException exception) {
+
+            System.err.println(
+                    "Could not load crew for simulation: "
+                            + exception.getMessage()
+            );
+        }
+    }
+
+
+    // Shuts down background processes
+    public void shutdown() {
+
+        dashboardRefresh.stop();
+
+        simulationEngine.shutdown();
+
+        System.out.println("ASTRA Simulation stopped.");
     }
 }

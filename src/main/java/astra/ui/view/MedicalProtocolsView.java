@@ -1,3 +1,4 @@
+
 package astra.ui.view;
 
 import astra.model.MedicalProtocol;
@@ -16,6 +17,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class MedicalProtocolsView extends BorderPane {
+
+    private static final String BACKGROUND = "#0d1728";
+    private static final String PANEL = "#17243a";
+    private static final String TEXT_PRIMARY = "#f1f5f9";
+    private static final String TEXT_SECONDARY = "#94a3b8";
+    private static final String TEXT_NORMAL = "#cbd5e1";
 
     private final ProtocolService protocolService = new ProtocolService();
 
@@ -39,8 +46,8 @@ public class MedicalProtocolsView extends BorderPane {
     private final VBox actionsBox = new VBox(8);
 
     public MedicalProtocolsView() {
-        setPadding(new Insets(25));
-        setStyle("-fx-background-color: #f4f6fa;");
+        setPadding(new Insets(15, 18, 15, 18));
+        setStyle("-fx-background-color: " + BACKGROUND + ";");
 
         createLayout();
         configureTable();
@@ -48,99 +55,161 @@ public class MedicalProtocolsView extends BorderPane {
     }
 
     private void createLayout() {
+
+        // Page heading
+
         Label pageTitle = new Label("Medical Protocols");
         pageTitle.setStyle(
                 "-fx-font-size: 24px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172033;"
+                        "-fx-text-fill: " + TEXT_PRIMARY + ";"
         );
 
         Label subtitle = new Label(
                 "Reference procedures for monitoring astronaut health"
         );
-        subtitle.setStyle("-fx-text-fill: #718096; -fx-font-size: 13px;");
+        subtitle.setStyle(
+                "-fx-text-fill: " + TEXT_SECONDARY + ";" +
+                        "-fx-font-size: 13px;"
+        );
 
         VBox heading = new VBox(5, pageTitle, subtitle);
 
-        searchField.setPromptText("Search by title, category or alert type...");
+        // Search field
+
+        searchField.setPromptText(
+                "Search by title, category or alert type..."
+        );
         searchField.setPrefWidth(340);
-        searchField.textProperty().addListener(
-                (observable, oldValue, newValue) -> filterProtocols(newValue)
+        searchField.setStyle(
+                "-fx-background-color: #17243a;" +
+                        "-fx-text-fill: #f1f5f9;" +
+                        "-fx-prompt-text-fill: #64748b;" +
+                        "-fx-border-color: #293a53;" +
+                        "-fx-border-radius: 6px;" +
+                        "-fx-background-radius: 6px;" +
+                        "-fx-padding: 9px;"
         );
 
+        searchField.textProperty().addListener(
+                (observable, oldValue, newValue) ->
+                        filterProtocols(newValue)
+        );
+
+        // Refresh button
+
         Button refreshButton = new Button("Refresh");
+        refreshButton.getStyleClass().add("refresh-button");
         refreshButton.setOnAction(event -> refreshData());
 
         HBox toolbar = new HBox(10, searchField, refreshButton);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
-        VBox topSection = new VBox(18, heading, toolbar);
-        topSection.setPadding(new Insets(0, 0, 20, 0));
+        VBox topSection = new VBox(12, heading, toolbar);
+        topSection.setPadding(new Insets(0, 0, 15, 0));
+
+        // Table section
 
         VBox tableSection = new VBox(10);
+        tableSection.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";"
+        );
+
         Label tableTitle = new Label("Available Protocols");
         tableTitle.setStyle(
                 "-fx-font-size: 16px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #263449;"
+                        "-fx-text-fill: " + TEXT_PRIMARY + ";"
         );
 
         protocolTable.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
-        protocolTable.setPlaceholder(
-                new Label("No protocols found.")
+
+        Label emptyLabel = new Label("No protocols found.");
+        emptyLabel.setStyle(
+                "-fx-text-fill: " + TEXT_SECONDARY + ";"
         );
 
-        tableSection.getChildren().addAll(tableTitle, protocolTable);
+        protocolTable.setPlaceholder(emptyLabel);
+        protocolTable.getStyleClass().add("astra-table");
+
+        tableSection.getChildren().addAll(
+                tableTitle,
+                protocolTable
+        );
+
         VBox.setVgrow(protocolTable, Priority.ALWAYS);
 
-        SplitPane splitPane = new SplitPane(tableSection, createDetailsPanel());
-        splitPane.setDividerPositions(0.55);
+        // Main split layout
+
+        SplitPane splitPane = new SplitPane(
+                tableSection,
+                createDetailsPanel()
+        );
+
+        splitPane.setDividerPositions(0.48);
+        splitPane.getStyleClass().add("protocol-split");
 
         setTop(topSection);
         setCenter(splitPane);
     }
 
     private void configureTable() {
+
         TableColumn<MedicalProtocol, String> idColumn =
                 new TableColumn<>("ID");
+
         idColumn.setCellValueFactory(data ->
                 new ReadOnlyStringWrapper(
                         String.valueOf(data.getValue().getId())
                 )
         );
+
         idColumn.setMaxWidth(60);
+        idColumn.setMinWidth(50);
 
         TableColumn<MedicalProtocol, String> titleColumn =
                 new TableColumn<>("Protocol");
+
         titleColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(data.getValue().getTitle())
+                new ReadOnlyStringWrapper(
+                        data.getValue().getTitle()
+                )
         );
 
         TableColumn<MedicalProtocol, String> categoryColumn =
                 new TableColumn<>("Category");
+
         categoryColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(data.getValue().getCategory())
+                new ReadOnlyStringWrapper(
+                        data.getValue().getCategory()
+                )
         );
 
         TableColumn<MedicalProtocol, String> alertColumn =
                 new TableColumn<>("Alert Type");
+
         alertColumn.setCellValueFactory(data ->
                 new ReadOnlyStringWrapper(
-                        formatEnum(data.getValue().getRelatedAlertType())
+                        formatEnum(
+                                data.getValue().getRelatedAlertType()
+                        )
                 )
         );
 
         TableColumn<MedicalProtocol, String> severityColumn =
                 new TableColumn<>("Min. Severity");
+
         severityColumn.setCellValueFactory(data ->
                 new ReadOnlyStringWrapper(
-                        formatEnum(data.getValue().getMinimumSeverity())
+                        formatEnum(
+                                data.getValue().getMinimumSeverity()
+                        )
                 )
         );
 
-        protocolTable.getColumns().addAll(
+        protocolTable.getColumns().setAll(
                 idColumn,
                 titleColumn,
                 categoryColumn,
@@ -151,6 +220,7 @@ public class MedicalProtocolsView extends BorderPane {
         protocolTable.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldValue, selected) -> {
+
                     if (selected != null) {
                         showProtocolDetails(selected);
                     }
@@ -158,77 +228,135 @@ public class MedicalProtocolsView extends BorderPane {
     }
 
     private VBox createDetailsPanel() {
+
         VBox details = new VBox(13);
-        details.setPadding(new Insets(20));
+        details.setPadding(new Insets(8, 0, 8, 12));
         details.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-background-radius: 8;"
+                "-fx-background-color: " + BACKGROUND + ";"
         );
+
+        // Protocol title
 
         titleLabel.setStyle(
                 "-fx-font-size: 20px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172033;"
+                        "-fx-text-fill: " + TEXT_PRIMARY + ";"
         );
+
         titleLabel.setWrapText(true);
 
-        categoryLabel.setStyle("-fx-text-fill: #64748b;");
-        alertTypeLabel.setStyle("-fx-text-fill: #334155;");
-        severityLabel.setStyle("-fx-text-fill: #334155;");
-        indicatorsLabel.setStyle("-fx-text-fill: #334155;");
+        // Information labels
+
+        categoryLabel.setStyle(
+                "-fx-text-fill: " + TEXT_SECONDARY + ";"
+        );
+
+        alertTypeLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
+        severityLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
+        indicatorsLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
+        descriptionLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
+        limitationsLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
+        followUpLabel.setStyle(
+                "-fx-text-fill: " + TEXT_NORMAL + ";"
+        );
+
         descriptionLabel.setWrapText(true);
         limitationsLabel.setWrapText(true);
         followUpLabel.setWrapText(true);
+        indicatorsLabel.setWrapText(true);
 
         Label actionsTitle = sectionTitle("Recommended Actions");
+
         actionsBox.setPadding(new Insets(0, 0, 5, 0));
 
         VBox content = new VBox(
-                8,
+                9,
                 titleLabel,
                 categoryLabel,
-                new Separator(),
+                createSeparator(),
                 sectionTitle("Protocol Information"),
                 alertTypeLabel,
                 severityLabel,
                 indicatorsLabel,
-                new Separator(),
+                createSeparator(),
                 sectionTitle("Description"),
                 descriptionLabel,
-                new Separator(),
+                createSeparator(),
                 actionsTitle,
                 actionsBox,
-                new Separator(),
+                createSeparator(),
                 sectionTitle("Limitations"),
                 limitationsLabel,
-                new Separator(),
+                createSeparator(),
                 sectionTitle("Follow-up Instructions"),
                 followUpLabel
         );
 
+        content.setPadding(new Insets(5));
+        content.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";"
+        );
+
         ScrollPane scrollPane = new ScrollPane(content);
+
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: white; -fx-background-color: white;");
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.getStyleClass().add("protocol-scroll");
 
         details.getChildren().add(scrollPane);
+
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
         return details;
     }
 
+    private Separator createSeparator() {
+
+        Separator separator = new Separator();
+
+        separator.setStyle(
+                "-fx-background-color: #293a53;"
+        );
+
+        return separator;
+    }
+
     private Label sectionTitle(String text) {
+
         Label label = new Label(text);
+
         label.setStyle(
                 "-fx-font-size: 14px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #263449;"
+                        "-fx-text-fill: #e2e8f0;"
         );
+
         return label;
     }
 
     private void showProtocolDetails(MedicalProtocol protocol) {
+
         titleLabel.setText(protocol.getTitle());
-        categoryLabel.setText("Category: " + protocol.getCategory());
+
+        categoryLabel.setText(
+                "Category: " + protocol.getCategory()
+        );
 
         alertTypeLabel.setText(
                 "Related alert: " +
@@ -242,11 +370,14 @@ public class MedicalProtocolsView extends BorderPane {
 
         String indicators = protocol.getRelevantIndicators()
                 .stream()
-                .sorted(Comparator.comparing(type -> type.name()))
+                .sorted(Comparator.comparing(Enum::name))
                 .map(type -> type.name().replace("_", " "))
                 .collect(Collectors.joining(", "));
 
-        indicatorsLabel.setText("Relevant indicators: " + indicators);
+        indicatorsLabel.setText(
+                "Relevant indicators: " + indicators
+        );
+
         descriptionLabel.setText(protocol.getDescription());
         limitationsLabel.setText(protocol.getLimitations());
         followUpLabel.setText(protocol.getFollowUpInstructions());
@@ -254,10 +385,18 @@ public class MedicalProtocolsView extends BorderPane {
         actionsBox.getChildren().clear();
 
         int number = 1;
+
         for (String action : protocol.getRecommendedActions()) {
-            Label actionLabel = new Label(number + ". " + action);
+
+            Label actionLabel = new Label(
+                    number + ". " + action
+            );
+
             actionLabel.setWrapText(true);
-            actionLabel.setStyle("-fx-text-fill: #334155;");
+            actionLabel.setStyle(
+                    "-fx-text-fill: " + TEXT_NORMAL + ";"
+            );
+
             actionsBox.getChildren().add(actionLabel);
             number++;
         }
@@ -265,24 +404,27 @@ public class MedicalProtocolsView extends BorderPane {
         Label sourceLabel = new Label(
                 "Reference: " + protocol.getReferenceSource()
         );
+
         sourceLabel.setWrapText(true);
         sourceLabel.setStyle(
                 "-fx-font-size: 11px;" +
-                        "-fx-text-fill: #94a3b8;"
+                        "-fx-text-fill: " + TEXT_SECONDARY + ";"
         );
+
         actionsBox.getChildren().add(sourceLabel);
     }
 
     public void refreshData() {
-        protocols.setAll(protocolService.getAllProtocols());
-        filterProtocols(searchField.getText());
 
-        if (!protocolTable.getItems().isEmpty()) {
-            protocolTable.getSelectionModel().selectFirst();
-        }
+        protocols.setAll(
+                protocolService.getAllProtocols()
+        );
+
+        filterProtocols(searchField.getText());
     }
 
     private void filterProtocols(String query) {
+
         String normalizedQuery = query == null
                 ? ""
                 : query.trim().toLowerCase();
@@ -293,7 +435,8 @@ public class MedicalProtocolsView extends BorderPane {
                                 .contains(normalizedQuery)
                                 || protocol.getCategory().toLowerCase()
                                 .contains(normalizedQuery)
-                                || protocol.getRelatedAlertType().name().toLowerCase()
+                                || protocol.getRelatedAlertType().name()
+                                .toLowerCase()
                                 .contains(normalizedQuery)
                 )
                 .toList();
@@ -310,6 +453,7 @@ public class MedicalProtocolsView extends BorderPane {
     }
 
     private void clearDetails() {
+
         titleLabel.setText("No protocol selected");
         categoryLabel.setText("");
         alertTypeLabel.setText("");
@@ -318,6 +462,7 @@ public class MedicalProtocolsView extends BorderPane {
         descriptionLabel.setText("");
         limitationsLabel.setText("");
         followUpLabel.setText("");
+
         actionsBox.getChildren().clear();
     }
 

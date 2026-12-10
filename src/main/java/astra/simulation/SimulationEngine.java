@@ -53,7 +53,6 @@ public class SimulationEngine {
             scenarios.put(member.getId(), scenario);
         }
 
-        runSimulation();
         scheduleTask();
     }
 
@@ -75,10 +74,26 @@ public class SimulationEngine {
         }
     }
 
+    // I add this function to protect periodical process from errors
+    private void runSimulationSafely() {
+
+        try {
+            runSimulation();
+
+        } catch (Exception exception) {
+
+            System.err.println(
+                    "Simulation error: " + exception.getMessage()
+            );
+
+            exception.printStackTrace();
+        }
+    }
+
     // Schedules updates
     private synchronized void scheduleTask() {
         task = executor.scheduleAtFixedRate(
-                this::runSimulation,
+                this::runSimulationSafely,
                 intervalSeconds,
                 intervalSeconds,
                 TimeUnit.SECONDS
@@ -145,5 +160,15 @@ public class SimulationEngine {
             task.cancel(false);
             task = null;
         }
+    }
+
+    public synchronized void shutdown() {
+
+        stopTask();
+
+        crew = null;
+        scenarios.clear();
+
+        executor.shutdownNow();
     }
 }

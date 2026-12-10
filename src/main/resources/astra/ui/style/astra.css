@@ -212,3 +212,105 @@
 .table-view .placeholder .label {
     -fx-text-fill: #64748b;
 }
+
+/* =========================
+   MEDICAL PROTOCOLS
+   ========================= */
+
+.protocol-split {
+    -fx-background-color: #0d1728;
+    -fx-background-insets: 0;
+}
+
+.protocol-split > .split-pane-divider {
+    -fx-background-color: #293a53;
+    -fx-padding: 0 1px 0 1px;
+}
+
+.protocol-scroll {
+    -fx-background-color: #0d1728;
+    -fx-background: #0d1728;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.protocol-scroll > .viewport {
+    -fx-background-color: #0d1728;
+}
+
+.protocol-scroll > .corner {
+    -fx-background-color: #0d1728;
+}
+
+.protocol-scroll .content {
+    -fx-background-color: #0d1728;
+}
+
+/* Search field */
+
+.text-field {
+    -fx-background-color: #17243a;
+    -fx-text-fill: #f1f5f9;
+    -fx-prompt-text-fill: #64748b;
+    -fx-border-color: #293a53;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+/* Table background */
+
+.astra-table {
+    -fx-background-color: #17243a;
+    -fx-control-inner-background: #17243a;
+    -fx-control-inner-background-alt: #19283f;
+    -fx-table-cell-border-color: #293a53;
+    -fx-border-color: #293a53;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.astra-table .column-header-background {
+    -fx-background-color: #1e2d45;
+}
+
+.astra-table .column-header {
+    -fx-background-color: #1e2d45;
+    -fx-border-color: transparent transparent #293a53 transparent;
+}
+
+.astra-table .column-header .label {
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.astra-table .table-cell {
+    -fx-text-fill: #cbd5e1;
+    -fx-border-color: transparent transparent #293a53 transparent;
+    -fx-padding: 11px 8px;
+}
+
+.astra-table .table-row-cell {
+    -fx-background-color: #17243a;
+}
+
+.astra-table .table-row-cell:odd {
+    -fx-background-color: #19283f;
+}
+
+.astra-table .table-row-cell:selected {
+    -fx-background-color: #1e3a5f;
+}
+
+.astra-table .table-row-cell:selected .table-cell {
+    -fx-text-fill: #ffffff;
+}
+
+.astra-table .placeholder .label {
+    -fx-text-fill: #64748b;
+}
+
+.astra-table .filler {
+    -fx-background-color: #1e2d45;
+}
