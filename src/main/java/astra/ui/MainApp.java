@@ -1,26 +1,36 @@
 package astra.ui;
 
-import astra.database.DatabaseManager;
+import astra.ui.controller.MainController;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+
+import java.net.URL;
 
 public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) {
 
-        DatabaseManager.testConnection();
+        MainController controller = new MainController();
 
-        Label label = new Label("AEGIS System Initialized");
+        Scene scene = new Scene(
+                controller.getView(),
+                1440,
+                900
+        );
 
-        StackPane root = new StackPane(label);
+        URL css = getClass().getResource(
+                "/astra/ui/style/astra.css"
+        );
 
-        Scene scene = new Scene(root, 900, 600);
+        if (css != null) {
+            scene.getStylesheets().add(css.toExternalForm());
+        }
 
-        stage.setTitle("AEGIS - Medical Monitoring System");
+        stage.setTitle("ASTRA | Astronaut Status Tracking & Risk Assessment");
+        stage.setMinWidth(1100);
+        stage.setMinHeight(700);
         stage.setScene(scene);
         stage.show();
     }
