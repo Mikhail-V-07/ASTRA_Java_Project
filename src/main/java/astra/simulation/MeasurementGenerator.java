@@ -21,6 +21,10 @@ import java.util.Map;
 // Generates astronaut measurements
 public class MeasurementGenerator {
 
+    // After this many cycles GRADUAL_DEVIATION stops growing
+    // (40 cycles = 10 minutes with the default 15 second interval)
+    public static final int MAX_DRIFT_CYCLES = 40;
+
     private final BaselineProvider baselineProvider;
     private final Map<Integer, Integer> cycles = new HashMap<>();
     private final Map<Integer, Double> sleepValues = new HashMap<>();
@@ -28,6 +32,13 @@ public class MeasurementGenerator {
     // Connects the generator to the baseline provider
     public MeasurementGenerator(BaselineProvider baselineProvider) {
         this.baselineProvider = baselineProvider;
+    }
+
+    // Starts counting cycles from the beginning for one astronaut.
+    // Called when the astronaut's scenario changes, so a new scenario
+    // always starts from cycle 1 (for example, gradual deviation starts small).
+    public synchronized void resetCycle(int crewMemberId) {
+        cycles.remove(crewMemberId);
     }
 
     // Generates one measurement
@@ -103,8 +114,12 @@ public class MeasurementGenerator {
             change = Math.sin(cycle + id) * 2;
         }
 
+        // Gradual deviation grows only during the first MAX_DRIFT_CYCLES cycles,
+        // then the values stay at that level instead of drifting forever
+        int driftCycle = Math.min(cycle, MAX_DRIFT_CYCLES);
+
         if (scenario == ScenarioType.GRADUAL_DEVIATION) {
-            change = cycle * 0.5;
+            change = driftCycle * 0.5;
         }
 
         if (scenario == ScenarioType.SUDDEN_ANOMALY) {
@@ -115,7 +130,7 @@ public class MeasurementGenerator {
         if (type == MeasurementType.SLEEP_DURATION) {
             if (cycle == 1 || cycle % 4 == 0) {
                 double sleepChange = scenario == ScenarioType.NORMAL ? Math.sin(cycle + id) * 0.2
-                        : scenario == ScenarioType.GRADUAL_DEVIATION ? -cycle * 0.05 : -1;
+                        : scenario == ScenarioType.GRADUAL_DEVIATION ? -driftCycle * 0.05 : -1;
 
                 sleepValues.put(id, baseline + sleepChange);
             }

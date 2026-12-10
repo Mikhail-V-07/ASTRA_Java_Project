@@ -10,6 +10,7 @@ import astra.repository.CaseNoteRepository;
 import astra.repository.CrewMemberRepository;
 import astra.repository.MedicalCaseRepository;
 import astra.service.MedicalCaseService;
+import astra.ui.component.AlertDetailsPanel;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -41,6 +42,7 @@ public class MedicalCasesView extends VBox {
     private final MedicalCaseService caseService;
 
     private final TableView<MedicalCase> table;
+    private final AlertDetailsPanel detailsPanel = new AlertDetailsPanel();
     private final ComboBox<Alert> alertBox;
 
     private final Map<Integer, Alert> alertsById = new HashMap<>();
@@ -140,17 +142,52 @@ public class MedicalCasesView extends VBox {
 
         configureTable();
 
+        // Table on the left, protocols and analytics of the case's alert on the right
+        HBox tableAndDetails = new HBox(16, table, detailsPanel);
+        HBox.setHgrow(table, javafx.scene.layout.Priority.ALWAYS);
+
+        table.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldCase, newCase) -> showDetails(newCase)
+        );
+
         getChildren().addAll(
                 heading,
                 description,
                 createSection,
                 actionSection,
-                table
+                tableAndDetails
         );
 
-        VBox.setVgrow(table, javafx.scene.layout.Priority.ALWAYS);
+        VBox.setVgrow(tableAndDetails, javafx.scene.layout.Priority.ALWAYS);
 
         refreshData();
+    }
+
+    // Shows recommended protocols and analytics for the alert of the selected case
+    private void showDetails(MedicalCase medicalCase) {
+
+        if (medicalCase == null) {
+            detailsPanel.showMessage(
+                    "Select a medical case to see recommended protocols and analytics."
+            );
+            return;
+        }
+
+        Alert alert = alertsById.get(medicalCase.getAlertId());
+
+        if (alert == null) {
+            detailsPanel.showMessage(
+                    "The alert of case #" + medicalCase.getId() + " was not found."
+            );
+            return;
+        }
+
+        String crewName = crewNames.getOrDefault(
+                alert.getCrewMemberId(),
+                "Unknown"
+        );
+
+        detailsPanel.showAlert(alert, crewName);
     }
 
     private void configureTable() {
@@ -275,9 +312,21 @@ public class MedicalCasesView extends VBox {
 
             List<MedicalCase> cases = caseService.getAllCases();
 
+            // Remember the selected case so it stays selected after refresh
+            MedicalCase selected = table.getSelectionModel().getSelectedItem();
+
             table.setItems(
                     FXCollections.observableArrayList(cases)
             );
+
+            if (selected != null) {
+                for (MedicalCase medicalCase : cases) {
+                    if (medicalCase.getId() == selected.getId()) {
+                        table.getSelectionModel().select(medicalCase);
+                        break;
+                    }
+                }
+            }
 
             // Only alerts without an existing medical case
             // can be used to create a new case.

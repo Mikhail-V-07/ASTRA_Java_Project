@@ -1,5 +1,6 @@
 package astra.ui.controller;
 
+import astra.ui.component.SimulationControls;
 import astra.ui.component.Sidebar;
 import astra.ui.component.TopBar;
 import astra.ui.view.DashboardView;
@@ -51,6 +52,8 @@ public class MainController {
 
     private final Timeline dashboardRefresh;
 
+    private final SimulationControls simulationControls;
+
 
     public MainController() {
 
@@ -76,6 +79,9 @@ public class MainController {
         root.setCenter(contentArea);
 
         root.getStyleClass().add("main-background");
+
+        // Scenario controls are created once and shown on the Dashboard
+        simulationControls = new SimulationControls(simulationEngine);
 
         // Initial page
         showDashboard();
@@ -112,13 +118,21 @@ public class MainController {
         currentPage = "Mission Overview";
 
         dashboardView = new DashboardView();
+        dashboardView.setSimulationControls(simulationControls);
 
         contentArea.getChildren().setAll(dashboardView);
 
         topBar.setPageTitle(currentPage);
         sidebar.setActiveButton(sidebar.getDashboardButton());
         topBar.updateTime();
-        startSimulation();
+
+        // Start the simulation only the first time. Later visits
+        // only reload the crew, so chosen scenarios are kept.
+        if (simulationEngine.isStarted()) {
+            updateSimulationCrew();
+        } else {
+            startSimulation();
+        }
     }
 
 
@@ -272,6 +286,7 @@ public class MainController {
             if (crew.isEmpty()) {
 
                 simulationEngine.stop();
+                simulationControls.setCrew(crew);
 
                 System.out.println(
                         "ASTRA Simulation: No crew members found."
@@ -310,6 +325,8 @@ public class MainController {
                     ScenarioType.NORMAL
             );
 
+            simulationControls.setCrew(crew);
+
             System.out.println(
                     "ASTRA Simulation started for "
                             + crew.size()
@@ -320,6 +337,28 @@ public class MainController {
 
             System.err.println(
                     "Could not load crew for simulation: "
+                            + exception.getMessage()
+            );
+        }
+    }
+
+
+    // Reloads the crew list for a running simulation
+    // (for example, after a new crew member was registered)
+    private void updateSimulationCrew() {
+
+        try {
+
+            List<CrewMember> crew =
+                    crewMemberRepository.findAll();
+
+            simulationEngine.updateCrew(crew);
+            simulationControls.setCrew(crew);
+
+        } catch (SQLException exception) {
+
+            System.err.println(
+                    "Could not reload crew for simulation: "
                             + exception.getMessage()
             );
         }

@@ -5,6 +5,7 @@ import astra.model.CrewMember;
 import astra.model.enums.AlertStatus;
 import astra.repository.AlertRepository;
 import astra.repository.CrewMemberRepository;
+import astra.ui.component.AlertDetailsPanel;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -28,6 +29,7 @@ public class AlertsView extends VBox {
     private final CrewMemberRepository crewRepository;
 
     private final TableView<Alert> table;
+    private final AlertDetailsPanel detailsPanel = new AlertDetailsPanel();
     private final Map<Integer, String> crewNames = new HashMap<>();
 
     private final DateTimeFormatter dateFormatter =
@@ -75,16 +77,42 @@ public class AlertsView extends VBox {
 
         configureTable();
 
+        // Table on the left, protocols and analytics of the selected alert on the right
+        HBox tableAndDetails = new HBox(16, table, detailsPanel);
+        HBox.setHgrow(table, javafx.scene.layout.Priority.ALWAYS);
+
+        table.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldAlert, newAlert) -> showDetails(newAlert)
+        );
+
         getChildren().addAll(
                 heading,
                 description,
                 actions,
-                table
+                tableAndDetails
         );
 
-        VBox.setVgrow(table, javafx.scene.layout.Priority.ALWAYS);
+        VBox.setVgrow(tableAndDetails, javafx.scene.layout.Priority.ALWAYS);
 
         refreshData();
+    }
+
+    // Shows recommended protocols and analytics for the selected alert
+    private void showDetails(Alert alert) {
+
+        if (alert == null) {
+            detailsPanel.showMessage(
+                    "Select an alert to see recommended protocols and analytics."
+            );
+            return;
+        }
+
+        String crewName = crewNames.getOrDefault(
+                alert.getCrewMemberId(),
+                "Unknown"
+        );
+
+        detailsPanel.showAlert(alert, crewName);
     }
 
     private void configureTable() {
@@ -193,7 +221,19 @@ public class AlertsView extends VBox {
 
             List<Alert> alerts = alertRepository.findAll();
 
+            // Remember the selected alert so it stays selected after refresh
+            Alert selected = table.getSelectionModel().getSelectedItem();
+
             table.setItems(FXCollections.observableArrayList(alerts));
+
+            if (selected != null) {
+                for (Alert alert : alerts) {
+                    if (alert.getId() == selected.getId()) {
+                        table.getSelectionModel().select(alert);
+                        break;
+                    }
+                }
+            }
 
         } catch (SQLException exception) {
             showError("Could not load alerts:\n" + exception.getMessage());

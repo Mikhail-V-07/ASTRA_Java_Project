@@ -314,3 +314,18 @@
 .astra-table .filler {
     -fx-background-color: #1e2d45;
 }
+
+/* =========================
+   ALERT DETAILS PANEL
+   ========================= */
+
+.detail-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #cbd5e1;
+}
+
+.detail-heading {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #93c5fd;
+}

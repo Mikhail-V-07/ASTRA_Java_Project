@@ -4,6 +4,7 @@ import astra.model.CrewMember;
 import astra.model.Measurement;
 import astra.model.enums.ScenarioType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -59,9 +60,22 @@ public class SimulationEngine {
     // Generates and sends measurements
     private void runSimulation() {
 
-        for (CrewMember member : crew) {
+        // Copy the crew and scenarios while holding the lock,
+        // because the GUI thread can change them at the same time
+        List<CrewMember> currentCrew;
+        Map<Integer, ScenarioType> currentScenarios;
 
-            ScenarioType scenario = scenarios.get(member.getId());
+        synchronized (this) {
+            if (crew == null) {
+                return;
+            }
+            currentCrew = new ArrayList<>(crew);
+            currentScenarios = new HashMap<>(scenarios);
+        }
+
+        for (CrewMember member : currentCrew) {
+
+            ScenarioType scenario = currentScenarios.get(member.getId());
 
             List<Measurement> measurements =
                     generator.generateBatch(List.of(member), scenario);
@@ -126,7 +140,7 @@ public class SimulationEngine {
         }
 
         for (CrewMember member : crew) {
-            scenarios.put(member.getId(), scenario);
+            setScenario(member.getId(), scenario);
         }
     }
 
@@ -135,9 +149,62 @@ public class SimulationEngine {
             int crewMemberId,
             ScenarioType scenario) {
 
-        if (scenarios.containsKey(crewMemberId)) {
-            scenarios.put(crewMemberId, scenario);
+        if (scenario == null) {
+            throw new IllegalArgumentException("Scenario must not be null");
         }
+
+        if (scenarios.containsKey(crewMemberId)
+                && scenarios.get(crewMemberId) != scenario) {
+
+            scenarios.put(crewMemberId, scenario);
+
+            // The new scenario starts from its first cycle
+            generator.resetCycle(crewMemberId);
+        }
+    }
+
+    // Replaces the crew list without restarting the simulation.
+    // Existing astronauts keep their scenario, new astronauts get NORMAL.
+    public synchronized void updateCrew(List<CrewMember> newCrew) {
+
+        if (crew == null) {
+            return;
+        }
+
+        Map<Integer, ScenarioType> newScenarios = new HashMap<>();
+
+        for (CrewMember member : newCrew) {
+            ScenarioType oldScenario = scenarios.get(member.getId());
+
+            if (oldScenario == null) {
+                newScenarios.put(member.getId(), ScenarioType.NORMAL);
+            } else {
+                newScenarios.put(member.getId(), oldScenario);
+            }
+        }
+
+        crew = newCrew;
+        scenarios.clear();
+        scenarios.putAll(newScenarios);
+    }
+
+    // Returns the scenario of one astronaut, or null if not simulated
+    public synchronized ScenarioType getScenario(int crewMemberId) {
+        return scenarios.get(crewMemberId);
+    }
+
+    // True when the simulation has a crew (running or paused)
+    public synchronized boolean isStarted() {
+        return crew != null;
+    }
+
+    // True when the simulation was started but is currently paused
+    public synchronized boolean isPaused() {
+        return crew != null && task == null;
+    }
+
+    public synchronized long getIntervalSeconds() {
+        return intervalSeconds;
     }
 
     // Changes the update interval

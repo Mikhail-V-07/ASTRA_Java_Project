@@ -12,6 +12,7 @@ import astra.repository.MedicalCaseRepository;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TableColumn;
@@ -300,6 +301,13 @@ public class DashboardView extends VBox {
         card.setMaxWidth(Double.MAX_VALUE);
 
         return card;
+    }
+
+
+    // Shows the simulation control panel below the summary cards
+    public void setSimulationControls(Node controls) {
+        getChildren().remove(controls);
+        getChildren().add(2, controls);
     }
 
 
