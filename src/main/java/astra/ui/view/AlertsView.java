@@ -1,10 +1,13 @@
+
 package astra.ui.view;
 
 import astra.model.Alert;
 import astra.model.CrewMember;
+import astra.model.Measurement;
 import astra.model.enums.AlertStatus;
 import astra.repository.AlertRepository;
 import astra.repository.CrewMemberRepository;
+import astra.repository.MeasurementRepository;
 import astra.ui.component.AlertDetailsPanel;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -15,22 +18,28 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 public class AlertsView extends VBox {
 
     private final AlertRepository alertRepository;
     private final CrewMemberRepository crewRepository;
+    private final MeasurementRepository measurementRepository;
 
     private final TableView<Alert> table;
     private final AlertDetailsPanel detailsPanel = new AlertDetailsPanel();
+
     private final Map<Integer, String> crewNames = new HashMap<>();
+    private final Map<Integer, Measurement> measurements = new HashMap<>();
 
     private final DateTimeFormatter dateFormatter =
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
@@ -39,6 +48,7 @@ public class AlertsView extends VBox {
 
         alertRepository = new AlertRepository();
         crewRepository = new CrewMemberRepository();
+        measurementRepository = new MeasurementRepository();
 
         table = new TableView<>();
 
@@ -77,9 +87,9 @@ public class AlertsView extends VBox {
 
         configureTable();
 
-        // Table on the left, protocols and analytics of the selected alert on the right
         HBox tableAndDetails = new HBox(16, table, detailsPanel);
-        HBox.setHgrow(table, javafx.scene.layout.Priority.ALWAYS);
+
+        HBox.setHgrow(table, Priority.ALWAYS);
 
         table.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldAlert, newAlert) -> showDetails(newAlert)
@@ -92,33 +102,15 @@ public class AlertsView extends VBox {
                 tableAndDetails
         );
 
-        VBox.setVgrow(tableAndDetails, javafx.scene.layout.Priority.ALWAYS);
+        VBox.setVgrow(tableAndDetails, Priority.ALWAYS);
 
         refreshData();
-    }
-
-    // Shows recommended protocols and analytics for the selected alert
-    private void showDetails(Alert alert) {
-
-        if (alert == null) {
-            detailsPanel.showMessage(
-                    "Select an alert to see recommended protocols and analytics."
-            );
-            return;
-        }
-
-        String crewName = crewNames.getOrDefault(
-                alert.getCrewMemberId(),
-                "Unknown"
-        );
-
-        detailsPanel.showAlert(alert, crewName);
     }
 
     private void configureTable() {
 
         TableColumn<Alert, String> idColumn =
-                new TableColumn<>("ID");
+                new TableColumn<>("Alert ID");
 
         idColumn.setCellValueFactory(data ->
                 new ReadOnlyStringWrapper(
@@ -138,6 +130,15 @@ public class AlertsView extends VBox {
                 )
         );
 
+        TableColumn<Alert, String> measurementIdColumn =
+                new TableColumn<>("Measurement ID");
+
+        measurementIdColumn.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(
+                        String.valueOf(data.getValue().getMeasurementId())
+                )
+        );
+
         TableColumn<Alert, String> indicatorColumn =
                 new TableColumn<>("Indicator");
 
@@ -146,6 +147,64 @@ public class AlertsView extends VBox {
                         data.getValue().getMeasurementType().name()
                 )
         );
+
+        TableColumn<Alert, String> valueColumn =
+                new TableColumn<>("Measured Value");
+
+        valueColumn.setCellValueFactory(data -> {
+
+            Alert alert = data.getValue();
+
+            Measurement measurement =
+                    measurements.get(alert.getMeasurementId());
+
+            if (measurement == null) {
+                return new ReadOnlyStringWrapper("Unavailable");
+            }
+
+            String value = String.format(
+                    Locale.US,
+                    "%.2f %s",
+                    measurement.getValue(),
+                    alert.getMeasurementType().getUnit()
+            );
+
+            return new ReadOnlyStringWrapper(value);
+        });
+
+        TableColumn<Alert, String> measurementTimeColumn =
+                new TableColumn<>("Measurement Time");
+
+        measurementTimeColumn.setCellValueFactory(data -> {
+
+            Measurement measurement =
+                    measurements.get(data.getValue().getMeasurementId());
+
+            if (measurement == null) {
+                return new ReadOnlyStringWrapper("Unavailable");
+            }
+
+            return new ReadOnlyStringWrapper(
+                    measurement.getTimestamp().format(dateFormatter)
+            );
+        });
+
+        TableColumn<Alert, String> sourceColumn =
+                new TableColumn<>("Source");
+
+        sourceColumn.setCellValueFactory(data -> {
+
+            Measurement measurement =
+                    measurements.get(data.getValue().getMeasurementId());
+
+            if (measurement == null) {
+                return new ReadOnlyStringWrapper("Unavailable");
+            }
+
+            return new ReadOnlyStringWrapper(
+                    measurement.getOrigin().name()
+            );
+        });
 
         TableColumn<Alert, String> typeColumn =
                 new TableColumn<>("Alert Type");
@@ -175,7 +234,7 @@ public class AlertsView extends VBox {
         );
 
         TableColumn<Alert, String> timeColumn =
-                new TableColumn<>("Timestamp");
+                new TableColumn<>("Alert Timestamp");
 
         timeColumn.setCellValueFactory(data ->
                 new ReadOnlyStringWrapper(
@@ -195,7 +254,11 @@ public class AlertsView extends VBox {
         table.getColumns().addAll(
                 idColumn,
                 crewColumn,
+                measurementIdColumn,
                 indicatorColumn,
+                valueColumn,
+                measurementTimeColumn,
+                sourceColumn,
                 typeColumn,
                 severityColumn,
                 messageColumn,
@@ -211,7 +274,9 @@ public class AlertsView extends VBox {
     public void refreshData() {
 
         try {
+
             crewNames.clear();
+            measurements.clear();
 
             List<CrewMember> crewMembers = crewRepository.findAll();
 
@@ -221,23 +286,66 @@ public class AlertsView extends VBox {
 
             List<Alert> alerts = alertRepository.findAll();
 
-            // Remember the selected alert so it stays selected after refresh
+            // Load each linked measurement only once.
+            for (Alert alert : alerts) {
+
+                int measurementId = alert.getMeasurementId();
+
+                if (!measurements.containsKey(measurementId)) {
+
+                    Optional<Measurement> measurement =
+                            measurementRepository.findById(measurementId);
+
+                    measurement.ifPresent(value ->
+                            measurements.put(measurementId, value)
+                    );
+                }
+            }
+
+            // Remember the selected alert.
             Alert selected = table.getSelectionModel().getSelectedItem();
 
             table.setItems(FXCollections.observableArrayList(alerts));
 
             if (selected != null) {
+
                 for (Alert alert : alerts) {
+
                     if (alert.getId() == selected.getId()) {
                         table.getSelectionModel().select(alert);
-                        break;
+                        showDetails(alert);
+                        return;
                     }
                 }
             }
 
+            showDetails(null);
+
         } catch (SQLException exception) {
-            showError("Could not load alerts:\n" + exception.getMessage());
+
+            showError(
+                    "Could not load alerts:\n" + exception.getMessage()
+            );
         }
+    }
+
+    private void showDetails(Alert alert) {
+
+        if (alert == null) {
+
+            detailsPanel.showMessage(
+                    "Select an alert to see recommended protocols and analytics."
+            );
+
+            return;
+        }
+
+        String crewName = crewNames.getOrDefault(
+                alert.getCrewMemberId(),
+                "Unknown"
+        );
+
+        detailsPanel.showAlert(alert, crewName);
     }
 
     private void updateSelectedAlert(AlertStatus newStatus) {
@@ -254,7 +362,13 @@ public class AlertsView extends VBox {
             return;
         }
 
+        if (selectedAlert.getStatus() == newStatus) {
+            showWarning("This alert already has this status.");
+            return;
+        }
+
         try {
+
             boolean updated = alertRepository.updateStatus(
                     selectedAlert.getId(),
                     newStatus
@@ -267,11 +381,15 @@ public class AlertsView extends VBox {
             }
 
         } catch (SQLException exception) {
-            showError("Could not update alert:\n" + exception.getMessage());
+
+            showError(
+                    "Could not update alert:\n" + exception.getMessage()
+            );
         }
     }
 
     private void showWarning(String message) {
+
         javafx.scene.control.Alert alert =
                 new javafx.scene.control.Alert(
                         javafx.scene.control.Alert.AlertType.WARNING
@@ -284,6 +402,7 @@ public class AlertsView extends VBox {
     }
 
     private void showError(String message) {
+
         javafx.scene.control.Alert alert =
                 new javafx.scene.control.Alert(
                         javafx.scene.control.Alert.AlertType.ERROR
