@@ -130,14 +130,12 @@ public class AlertRepository {
 
     // find all alerts
     public List<Alert> findAll() throws SQLException {
-
         String sql = """
                 SELECT a.*, m.crew_member_id, m.type AS measurement_type
                 FROM alerts a
                 JOIN measurements m ON a.measurement_id = m.id
                 ORDER BY a.alert_timestamp DESC
                 """;
-
         List<Alert> alerts = new ArrayList<>();
 
         try (
@@ -164,7 +162,6 @@ public class AlertRepository {
                 SET status = ?
                 WHERE id = ?
                 """;
-
         try (
                 Connection connection = DatabaseManager.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)

@@ -27,7 +27,6 @@ public class Statistics {
         if (values == null || values.isEmpty()) {
             throw new IllegalArgumentException("Values cannot be empty");
         }
-
         List<Double> sortedValues = new ArrayList<>(values);
 
         Collections.sort(sortedValues);
@@ -45,7 +44,6 @@ public class Statistics {
     }
 
     public static double calculateMin(List<Double> values) {
-
         if (values == null || values.isEmpty()) {
             throw new IllegalArgumentException("Values cannot be empty");
         }
@@ -62,7 +60,6 @@ public class Statistics {
     }
 
     public static double calculateMax(List<Double> values) {
-
         if (values == null || values.isEmpty()) {
             throw new IllegalArgumentException("Values cannot be empty");
         }
@@ -74,18 +71,15 @@ public class Statistics {
                 max = value;
             }
         }
-
         return max;
     }
 
     public static double calculateStandardDeviation(List<Double> values) {
-
         if (values == null || values.size() < 2) {
             throw new IllegalArgumentException(
                     "At least two values are required"
             );
         }
-
         double mean = calculateMean(values);
         double sum = 0;
 
@@ -105,7 +99,6 @@ public class Statistics {
             List<Double> values,
             IndicatorProfile profile
     ) {
-
         int count = 0;
 
         for (double value : values) {

@@ -60,7 +60,6 @@ public class MonitoringService {
                 );
 
         int highestSeverity = 0;
-
         for (Alert alert : existingAlerts) {
 
             boolean sameMeasurement =
@@ -81,7 +80,6 @@ public class MonitoringService {
                 }
             }
         }
-
         if (highestSeverity >= severity.getLevel()) {
             return;
         }
@@ -103,7 +101,6 @@ public class MonitoringService {
 
         alertRepository.save(alert);
     }
-
     private AlertType getAlertType(
             MeasurementType type,
             ValueStatus status
